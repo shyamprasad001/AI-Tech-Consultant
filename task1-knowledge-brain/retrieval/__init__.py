@@ -1,0 +1,83 @@
+"""Retrieval package exports for chunking, embeddings, vector storage, and RAG."""
+
+from retrieval.chunker import (
+    ArticleChunk,
+    ArticleChunkStore,
+    ChunkImageRef,
+    ChunkingConfig,
+    ContextPreservingChunker,
+    process_manifest_articles,
+)
+from retrieval.embeddings import (
+    EmbeddingProvider,
+    LocalHashingEmbeddingProvider,
+    SentenceTransformerEmbeddingProvider,
+    build_indexable_text,
+    create_embedding_provider,
+)
+from retrieval.escalations import (
+    EscalationAlreadyResolvedError,
+    EscalationNotFoundError,
+    EscalationService,
+    EscalationValidationError,
+)
+from retrieval.rag import (
+    ClaudeAnswerClient,
+    ClaudeStructuredOutput,
+    GroundedAnswerGenerator,
+    GroundedRAGService,
+    LLMTimeoutError,
+    LLMUpstreamError,
+    RAGConfigurationError,
+    RetrievalFailureError,
+    format_evidence_prompt,
+    sanitize_untrusted_text,
+)
+from retrieval.vector_store import (
+    ChromaVectorBackend,
+    HybridRetriever,
+    RetrievalConfig,
+    RetrievedChunk,
+    SQLiteVectorBackend,
+    StoredVectorDocument,
+    VectorBackend,
+    create_retriever,
+    create_vector_backend,
+)
+
+__all__ = [
+    "ArticleChunk",
+    "ArticleChunkStore",
+    "ChromaVectorBackend",
+    "ChunkImageRef",
+    "ChunkingConfig",
+    "ClaudeAnswerClient",
+    "ClaudeStructuredOutput",
+    "ContextPreservingChunker",
+    "EmbeddingProvider",
+    "EscalationAlreadyResolvedError",
+    "EscalationNotFoundError",
+    "EscalationService",
+    "EscalationValidationError",
+    "GroundedAnswerGenerator",
+    "GroundedRAGService",
+    "HybridRetriever",
+    "LLMTimeoutError",
+    "LLMUpstreamError",
+    "LocalHashingEmbeddingProvider",
+    "RAGConfigurationError",
+    "RetrievalConfig",
+    "RetrievalFailureError",
+    "RetrievedChunk",
+    "SQLiteVectorBackend",
+    "SentenceTransformerEmbeddingProvider",
+    "StoredVectorDocument",
+    "VectorBackend",
+    "build_indexable_text",
+    "create_embedding_provider",
+    "create_retriever",
+    "create_vector_backend",
+    "format_evidence_prompt",
+    "process_manifest_articles",
+    "sanitize_untrusted_text",
+]
