@@ -1,0 +1,32 @@
+Meeting-ID: mtg-b-ecom-001
+Project-ID: proj-artisan-ecom
+Parent-Meeting-ID: none
+Title: Artisan Collective - E-Commerce Checkout & Payment Workflow
+Date: 2026-12-03
+Participants: Gemma Wright (Founder, Artisan Collective), Leo Park (Finance Lead, Artisan Collective), Jordan Ellis (AI Tech Consultant)
+
+=== Section: Checkout Flow Changes ===
+[00:00:15] Jordan Ellis (AI Tech Consultant): Hi Gemma and Leo. Today we are scoping the e-commerce workflow updates for Artisan Collective. What changes are top priority at checkout?
+[00:00:48] Gemma Wright (Founder): Currently our checkout has four separate pages and buyers drop off at step three. We want to replace it with a single-page checkout that shows order summary, shipping address, coupon code input, and payment in one screen.
+[00:01:30] Leo Park (Finance Lead): For European and UK buyers, the checkout form must collect an optional VAT / Tax ID field and validate the EU VAT format before charging.
+[00:02:05] Jordan Ellis (AI Tech Consultant): Should invalid VAT numbers block checkout or just drop the tax exemption?
+[00:02:32] Leo Park (Finance Lead): Good question—we haven't confirmed with our tax advisor yet whether invalid VAT numbers should block the order or fall back to standard VAT. Flag that as an open question.
+
+=== Section: Order Notifications & Warehouse Webhooks ===
+[00:09:20] Gemma Wright (Founder): After an order succeeds, buyers must receive an itemized HTML order confirmation email with a downloadable PDF invoice link, and our fulfillment partner needs real-time order notifications.
+[00:10:05] Jordan Ellis (AI Tech Consultant): How does your fulfillment partner receive order events?
+[00:10:30] Gemma Wright (Founder): They use ShipFlow's external REST webhook API. Whenever an order is paid or refunded, we need to POST a signed JSON payload to ShipFlow with automatic retries if ShipFlow returns a 5xx or timeout.
+[00:11:15] Leo Park (Finance Lead): Do we already have ShipFlow's production webhook endpoint URL, HMAC signing secret format, and rate limits?
+[00:11:40] Gemma Wright (Founder): Not yet—ShipFlow's onboarding team hasn't sent our production API credentials or sandbox docs yet. That is an external dependency on ShipFlow.
+
+=== Section: Payment Integration & Multi-Currency Questions ===
+[00:18:10] Gemma Wright (Founder): On payments, we want to support both Stripe Connect for automated vendor split payouts and PayPal Commerce at launch, supporting USD, EUR, and GBP.
+[00:18:55] Jordan Ellis (AI Tech Consultant): With Stripe Connect, are your artisan vendors already onboarded to Stripe Connect Express accounts, or do we need to build a KYC onboarding redirect flow?
+[00:19:30] Gemma Wright (Founder): None of our vendors have Stripe Connect Express accounts yet, and we aren't sure whether Stripe Connect handles 1099/DAC7 tax reporting automatically or if PayPal Commerce supports split payouts in the same cart.
+[00:20:15] Leo Park (Finance Lead): Wait a second—we cannot accept non-GBP settlements right now because our UK merchant bank account hasn't cleared multi-currency settlement yet! Launching EUR and USD at checkout is blocked until HSBC approves our multi-currency settlement account.
+[00:20:55] Gemma Wright (Founder): Oh, I thought EUR and USD were ready for day one! Okay, we have a conflict between launching EUR/USD immediately versus GBP-only until HSBC clears. Let's mark multi-currency launch scope as disputed until finance confirms.
+
+=== Section: Refunds, Constraints & Timeline ===
+[00:26:40] Gemma Wright (Founder): Also, admins need an instant refund button in the order manager that triggers a refund in Stripe/PayPal and notifies ShipFlow.
+[00:27:15] Leo Park (Finance Lead): Hold on—partial refunds vs full refunds have accounting rules. Should admins be able to issue arbitrary partial refunds, or only full refunds with manager approval? Let's keep refund rules open until our accounting policy is finalized.
+[00:27:55] Gemma Wright (Founder): Agreed. Also remember we must stay PCI-DSS SAQ-A compliant—never store raw card numbers on our servers. Target launch window is end of Q1 2027, contingent on ShipFlow credentials and HSBC clearing.

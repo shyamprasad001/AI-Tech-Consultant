@@ -1,0 +1,37 @@
+Meeting-ID: mtg-a-website-001
+Project-ID: proj-greenvalley-web
+Parent-Meeting-ID: none
+Title: GreenValley Directory - Website Improvements Discovery
+Date: 2026-12-01
+Participants: Maya Lin (Founder, GreenValley), Carlos Vega (Operations Lead, GreenValley), Jordan Ellis (AI Tech Consultant)
+
+=== Section: Opening & Search Experience ===
+[00:00:12] Jordan Ellis (AI Tech Consultant): Thanks for joining today, Maya and Carlos. Let's walk through what you want improved on the GreenValley directory website.
+[00:00:35] Maya Lin (Founder): Sure! First, visitors keep telling us they want us to make search way better. Right now people land on the directory and struggle to find local green contractors.
+[00:01:08] Jordan Ellis (AI Tech Consultant): When you say "make search way better," what specific search behaviors are missing today?
+[00:01:32] Maya Lin (Founder): We definitely need location autocomplete so users can type a city or zip code and pick from suggestions, plus multi-category filtering so someone can filter by both "Solar Installer" and "Commercial".
+[00:02:10] Carlos Vega (Operations Lead): Right, and keyword search should match member descriptions as well as business names. Also, I think the platform might already have a location search suggestions setting or a Multi-Location Add-on—we just haven't checked what is already configurable versus custom work.
+[00:02:55] Jordan Ellis (AI Tech Consultant): Good note, we will flag that to check against the platform documentation. Do you need radius distance filtering like "within 25 miles" as well?
+[00:03:20] Maya Lin (Founder): Yes, a distance radius selector on the search bar would be super helpful, ideally defaulting to 25 miles.
+
+=== Section: Mobile Experience & Visual Polish ===
+[00:08:30] Carlos Vega (Operations Lead): Next issue is mobile experience. On phones, our directory search results cards look cramped—the Search button wraps onto a second line and overlaps the filter labels.
+[00:09:15] Maya Lin (Founder): Also, member logos inside the search cards look stretched vertically on mobile and desktop. We want square logos to stay crisp without distortion. Someone told me there might already be an image scaling or cropping setting in the admin panel, but I'm not sure.
+[00:09:58] Jordan Ellis (AI Tech Consultant): Understood. Are you asking for a sticky mobile filter drawer too, or just fixing the button wrap and card spacing?
+[00:10:25] Carlos Vega (Operations Lead): Let's put a sticky "Filters" bar at the bottom on mobile screens under 768px that opens a slide-over filter drawer. That is a must-have for mobile users.
+[00:11:05] Maya Lin (Founder): Agreed. And while we are touching visuals, I want a fresh custom homepage hero video and slider background redesign so the landing page feels more dynamic.
+[00:11:45] Jordan Ellis (AI Tech Consultant): Just to confirm, is the homepage hero slider redesign a must-have or optional?
+[00:12:10] Maya Lin (Founder): Let's call the custom homepage hero video slider a should-have for now, assuming budget allows.
+
+=== Section: Social Sharing & Reporting ===
+[00:16:45] Maya Lin (Founder): Another small item: when members share our site on LinkedIn, it shows a blank thumbnail. We need an Open Graph social sharing image configured for the site. I recall seeing a Social Media tab in General Settings once, so maybe that's already built in.
+[00:17:30] Carlos Vega (Operations Lead): And we also need better reporting on member views in the partner dashboard.
+[00:18:02] Jordan Ellis (AI Tech Consultant): What exact metrics do you mean by "better reporting on member views"? Monthly totals, CSV exports, per-listing click tracking?
+[00:18:35] Carlos Vega (Operations Lead): Honestly we haven't finalized the exact metrics yet—we just know members ask how much traffic their profiles get. Let's mark the exact reporting metrics as TBD for follow-up.
+
+=== Section: Constraints, Timeline & Wrap-up ===
+[00:24:10] Maya Lin (Founder): Budget is tight this quarter, so please do not rebuild core member authentication or change our billing plans.
+[00:24:50] Maya Lin (Founder): For timing, we need everything live by February 15, 2027 so we can promote it in our spring newsletter.
+[00:25:30] Carlos Vega (Operations Lead): Wait—Maya, remember our board preview is January 25, 2027! The mobile layout fixes MUST be ready before January 25, 2027, even if the full search and reporting work takes until February 15.
+[00:26:05] Maya Lin (Founder): Oh, fair point. Okay, I guess we need mobile fixes by January 25 and everything else by February 15—or maybe we should align on one date after checking effort.
+[00:26:40] Jordan Ellis (AI Tech Consultant): I'll flag that timeline conflict between January 25 and February 15 so we confirm exact milestone dates on our follow-up call. Thanks both!

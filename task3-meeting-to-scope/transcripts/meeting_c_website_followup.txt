@@ -1,0 +1,22 @@
+Meeting-ID: mtg-c-website-002
+Project-ID: proj-greenvalley-web
+Parent-Meeting-ID: mtg-a-website-001
+Title: GreenValley Directory - Scope Follow-up & Change Request
+Date: 2026-12-09
+Participants: Maya Lin (Founder, GreenValley), Carlos Vega (Operations Lead, GreenValley), Jordan Ellis (AI Tech Consultant)
+
+=== Section: Clarifications from Meeting A ===
+[00:00:15] Jordan Ellis (AI Tech Consultant): Welcome back Maya and Carlos. Let's review updates to the GreenValley website improvements project from our December 1 meeting.
+[00:00:48] Carlos Vega (Operations Lead): First, to clarify the member view reporting metrics we left TBD in Meeting A: the partner dashboard report only needs three monthly metrics per listing—total profile views, outbound website clicks, and contact form leads—plus a CSV export button.
+[00:01:30] Jordan Ellis (AI Tech Consultant): Great, that resolves the reporting ambiguity from Meeting A cleanly.
+
+=== Section: Added Requirement & Dropped Feature ===
+[00:05:10] Maya Lin (Founder): Second, after talking to our premium members, we want to add a new must-have requirement: Saved Search Email Alerts. Visitors or logged-in members should be able to save a filtered search (city + category) and receive a weekly email digest when new matching listings are published.
+[00:06:00] Jordan Ellis (AI Tech Consultant): Got it—adding Saved Search Email Alerts to the project scope. Are there any changes to the items we discussed in Meeting A?
+[00:06:32] Maya Lin (Founder): Yes! After reviewing our budget, we are dropping the custom homepage hero video and slider background redesign from Meeting A completely. We will just keep our existing static homepage banner configurable in admin settings.
+[00:07:10] Carlos Vega (Operations Lead): Confirming from ops as well: drop the custom homepage hero video and slider background redesign from scope.
+
+=== Section: Revised Delivery Date ===
+[00:10:45] Maya Lin (Founder): Finally, regarding the conflicting January 25 and February 15 delivery dates from Meeting A: our board meeting moved to March, so we are changing the expected delivery date for the entire project from February 15, 2027 to March 10, 2027.
+[00:11:25] Carlos Vega (Operations Lead): To be explicit, we no longer need the January 25, 2027 early mobile milestone either—everything is now consolidated under the March 10, 2027 delivery date.
+[00:11:55] Jordan Ellis (AI Tech Consultant): Perfect. Everything is consolidated for March 10, 2027, Saved Search Email Alerts is added, the custom homepage hero video/slider redesign is dropped, and reporting metrics are confirmed.
