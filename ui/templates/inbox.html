@@ -1,0 +1,332 @@
+{% extends "base.html" %}
+{% block title %}Inbox Review{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Inbox Agent Review &amp; Autonomy (Task 2)</h1>
+    <p>Triage incoming customer emails with Task 1 citations, enforce commercial/high-risk locks, track 20-draft streaks, and manage prompt versions.</p>
+  </div>
+</div>
+
+<!-- Autonomy & 20-Draft Rule Strip -->
+{% if autonomy %}
+<section class="card">
+  <div class="meta-row" style="justify-content: space-between;">
+    <h2 style="margin: 0;">20-Consecutive-Unedited-Draft Autonomy Guardrails (Threshold: {{ autonomy.threshold }})</h2>
+    <span style="font-size: 12.5px; color: var(--text-soft);">Any edit, rejection, escalation, or quality failure resets streak to 0. High-risk categories stay permanently locked.</span>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px; margin-top: 10px;">
+    {% for cat in autonomy.categories %}
+      <div class="list-item" style="padding: 10px;">
+        <div class="meta-row" style="justify-content: space-between; margin-bottom: 4px;">
+          <strong style="font-size: 12.5px;">{{ cat.category }}</strong>
+          {% if cat.high_risk_locked %}
+            <span class="badge badge-danger">Locked</span>
+          {% elif cat.autonomy_enabled %}
+            <span class="badge badge-ok">Auto On</span>
+          {% elif cat.eligible_for_autonomy %}
+            <span class="badge badge-info">Eligible</span>
+          {% else %}
+            <span class="badge">Review</span>
+          {% endif %}
+        </div>
+        <div style="font-size: 12px; color: var(--text-muted);">
+          Streak: <strong>{{ cat.consecutive_unedited_count }} / {{ cat.threshold }}</strong>
+        </div>
+        <div class="streak-bar">
+          {% set pct = ((cat.consecutive_unedited_count / cat.threshold) * 100) if cat.threshold else 0 %}
+          <div class="streak-fill" style="width: {{ 100 if pct > 100 else pct }}%;"></div>
+        </div>
+        {% if not cat.high_risk_locked %}
+          <form method="post" action="/inbox/autonomy/{{ cat.category }}/toggle" style="margin-top: 6px;">
+            <input type="hidden" name="enabled" value="{{ 'false' if cat.autonomy_enabled else 'true' }}" />
+            <button type="submit" class="btn btn-sm" {% if not cat.eligible_for_autonomy and not cat.autonomy_enabled %}disabled{% endif %}>
+              {{ 'Disable Auto' if cat.autonomy_enabled else 'Enable Auto' }}
+            </button>
+          </form>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<!-- Ingest Sample or Custom Customer Email -->
+<section class="card">
+  <h2>Ingest Customer Email</h2>
+  <div class="grid-2">
+    <form method="post" action="/inbox/ingest">
+      <div class="form-row">
+        <label for="sample_id">Quick Demo: Load Balanced Dataset Email</label>
+        <select id="sample_id" name="sample_id">
+          <option value="">-- Choose a dataset email --</option>
+          {% for s in samples %}
+            <option value="{{ s.id }}">[{{ s.category }} · {{ s.risk_level }}] {{ s.subject }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary">Ingest Selected Sample Email</button>
+    </form>
+
+    <details>
+      <summary>Or Submit a Custom Customer Email</summary>
+      <form method="post" action="/inbox/ingest" style="margin-top: 10px;">
+        <div class="form-inline" style="margin-bottom: 8px;">
+          <div style="flex: 1;">
+            <label>Sender Email</label>
+            <input type="email" name="sender_email" placeholder="customer@company.com" required />
+          </div>
+          <div style="flex: 1;">
+            <label>Sender Name</label>
+            <input type="text" name="sender_name" placeholder="Jordan Taylor" />
+          </div>
+        </div>
+        <div class="form-row">
+          <label>Subject</label>
+          <input type="text" name="subject" placeholder="Question about billing or configuration" required />
+        </div>
+        <div class="form-row">
+          <label>Body</label>
+          <textarea name="body" placeholder="Paste incoming customer email text..." required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm">Ingest Custom Email</button>
+      </form>
+    </details>
+  </div>
+</section>
+
+<!-- Split Workspace: Email Queue & Active Review -->
+<div class="grid-split">
+  <aside class="card">
+    <h2>Review Queue ({{ reviews | length }})</h2>
+    {% if reviews %}
+      <div class="item-list">
+        {% for item in reviews %}
+          <a href="/inbox?review_id={{ item.review_id }}" style="text-decoration: none; color: inherit;">
+            <div class="list-item {% if selected_review and selected_review.review_id == item.review_id %}selected{% endif %}">
+              <div class="meta-row">
+                <span class="badge {% if item.approval_outcome == 'pending' %}badge-warn{% elif 'approved' in item.approval_outcome %}badge-ok{% elif 'escalated' in item.approval_outcome %}badge-danger{% else %}badge-info{% endif %}">
+                  {{ item.approval_outcome }}
+                </span>
+                <span class="badge {% if item.predicted_risk_level == 'high' %}badge-danger{% endif %}">{{ item.predicted_risk_level }}</span>
+              </div>
+              <div style="font-weight: 600; font-size: 13px;">{{ item.subject }}</div>
+              <div style="font-size: 12px; color: var(--text-soft);">{{ item.predicted_category }} · {{ item.sender_email_redacted }}</div>
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p style="color: var(--text-soft);">No emails ingested yet. Use the form above to test an email.</p>
+    {% endif %}
+  </aside>
+
+  <div>
+    {% if selected_review %}
+      <section class="card">
+        <div class="meta-row">
+          <span class="badge badge-info">{{ selected_review.predicted_category }}</span>
+          <span class="badge">Urgency: {{ selected_review.predicted_urgency }}</span>
+          <span class="badge {% if selected_review.predicted_risk_level == 'high' %}badge-danger{% elif selected_review.predicted_risk_level == 'medium' %}badge-warn{% else %}badge-ok{% endif %}">
+            Risk: {{ selected_review.predicted_risk_level }}
+          </span>
+          <span class="badge {% if selected_review.requires_human_approval %}badge-warn{% else %}badge-ok{% endif %}">
+            {{ 'Human Review Required' if selected_review.requires_human_approval else 'Autonomy Eligible' }}
+          </span>
+          <span class="badge">Prompt: {{ selected_review.prompt_version }}</span>
+        </div>
+
+        <h2 style="margin-top: 6px;">{{ selected_review.subject }}</h2>
+        <div class="meta-row">
+          <span>From: {{ selected_review.sender_name or 'Customer' }} ({{ selected_review.sender_email_redacted }})</span>
+          <span class="mono">Review: {{ selected_review.review_id }}</span>
+        </div>
+
+        {% if selected_review.knowledge_brain_status == 'unavailable' %}
+          <div class="alert alert-danger">
+            <strong>Knowledge service unavailable:</strong> Task 1 could not be reached. Approve-as-is is blocked to prevent sending unverified replies. Edit/Escalate manually once verified.
+          </div>
+        {% elif selected_review.guardrail_flags %}
+          <div class="alert alert-warn">
+            <strong>Policy Guardrails Triggered:</strong> {{ selected_review.guardrail_flags | join(', ') }}
+          </div>
+        {% endif %}
+
+        <h3>Incoming Customer Email</h3>
+        <div class="answer-box">{{ selected_review.body }}</div>
+
+        <h3>Triage Summary &amp; Next Action</h3>
+        <p style="margin: 4px 0;"><strong>Summary:</strong> {{ selected_review.request_summary }}</p>
+        <p style="margin: 4px 0; color: var(--text-muted);"><strong>Next Action:</strong> {{ selected_review.next_action_or_followup }}</p>
+
+        <h3>Retrieved Task 1 Citations ({{ selected_review.sources | length }})</h3>
+        {% if selected_review.sources %}
+          <div class="item-list">
+            {% for src in selected_review.sources %}
+              <div class="list-item">
+                <strong>{{ src.title }}</strong>
+                {% if src.section %}<span>· {{ src.section }}</span>{% endif %}
+                <span class="badge badge-info">Score: {{ src.relevance_score | round(2) }}</span>
+                {% if src.source_url %}
+                  <div style="font-size: 12px; margin-top: 4px;"><a href="{{ src.source_url }}" target="_blank" rel="noopener noreferrer">{{ src.source_url }}</a></div>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p style="color: var(--text-soft);">No grounded Task 1 citations attached.</p>
+        {% endif %}
+
+        <h3>Generated Draft Reply</h3>
+        <div class="answer-box">{{ selected_review.generated_draft }}</div>
+
+        {% if selected_review.approval_outcome == 'pending' %}
+          <h3>Human Review Decision</h3>
+          <form method="post" action="/inbox/reviews/{{ selected_review.review_id }}/action">
+            <div class="form-inline" style="margin-bottom: 10px;">
+              <div style="flex: 1;">
+                <label>Reviewer ID</label>
+                <input type="text" name="reviewer_id" value="consultant-lead" required />
+              </div>
+              <div style="flex: 1;">
+                <label>Correction Reason (required for edit/reject/escalate)</label>
+                <select name="correction_reason">
+                  <option value="">-- Select reason if editing/rejecting --</option>
+                  <option value="tone_or_clarity">tone_or_clarity</option>
+                  <option value="missing_product_detail">missing_product_detail</option>
+                  <option value="factual_inaccuracy">factual_inaccuracy</option>
+                  <option value="policy_or_commercial_risk">policy_or_commercial_risk</option>
+                  <option value="missing_knowledge_escalation">missing_knowledge_escalation</option>
+                  <option value="wrong_category_or_routing">wrong_category_or_routing</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <label>Edited / Replacement Reply (used for Edit &amp; Send or Reject &amp; Replace)</label>
+              <textarea name="edited_reply">{{ selected_review.generated_draft }}</textarea>
+            </div>
+
+            <div class="form-inline" style="margin-bottom: 12px;">
+              <div style="flex: 1;">
+                <label>Correction / Escalation Notes</label>
+                <input type="text" name="correction_notes" placeholder="Optional guidance for feedback learning or Task 1 escalation..." />
+              </div>
+              <label class="checkbox-label" style="margin-bottom: 6px;">
+                <input type="checkbox" name="forward_to_task1" value="true" checked />
+                Forward escalations to Task 1
+              </label>
+            </div>
+
+            <div class="form-inline">
+              <button type="submit" name="action" value="approve_as_is" class="btn btn-primary"
+                {% if selected_review.knowledge_brain_status == 'unavailable' %}disabled title="Blocked while Knowledge Brain was unavailable"{% endif %}>
+                Approve &amp; Send As-Is
+              </button>
+              <button type="submit" name="action" value="edit_and_send" class="btn">Edit &amp; Send</button>
+              <button type="submit" name="action" value="reject_and_replace" class="btn">Reject &amp; Replace</button>
+              <button type="submit" name="action" value="escalate_to_human" class="btn btn-danger">Escalate to Human</button>
+            </div>
+          </form>
+        {% else %}
+          <div class="alert alert-info" style="margin-top: 14px;">
+            <strong>Finalized:</strong> Outcome <code class="mono">{{ selected_review.approval_outcome }}</code>
+            by {{ selected_review.reviewer_id }}
+            {% if selected_review.correction_reason %} · Reason: {{ selected_review.correction_reason }}{% endif %}
+            {% if selected_review.escalated_to_task1_id %} · Task 1 Ticket: <code class="mono">{{ selected_review.escalated_to_task1_id }}</code>{% endif %}
+          </div>
+          {% if selected_review.final_sent_reply %}
+            <h3>Final Simulated Sent Reply</h3>
+            <div class="answer-box">{{ selected_review.final_sent_reply }}</div>
+          {% endif %}
+        {% endif %}
+      </section>
+    {% else %}
+      <section class="card">
+        <p style="color: var(--text-soft);">Select or ingest an email to review its classification, retrieved Task 1 citations, and reply actions.</p>
+      </section>
+    {% endif %}
+
+    <!-- Versioned Feedback Learning -->
+    <section class="card">
+      <div class="meta-row" style="justify-content: space-between;">
+        <h2 style="margin: 0;">Versioned Drafting Prompts &amp; Feedback Learning</h2>
+        <div class="form-inline">
+          <form method="post" action="/inbox/prompts/candidate">
+            <button type="submit" class="btn btn-sm btn-primary">Create Candidate from Corrections</button>
+          </form>
+          <form method="post" action="/inbox/prompts/rollback">
+            <button type="submit" class="btn btn-sm">Rollback Active Prompt</button>
+          </form>
+        </div>
+      </div>
+
+      {% if prompt_versions %}
+        <table style="margin-top: 10px;">
+          <thead>
+            <tr>
+              <th>Version</th>
+              <th>Status</th>
+              <th>Corrections / Patterns</th>
+              <th>Eval Score</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for pv in prompt_versions %}
+              <tr>
+                <td><strong>v{{ pv.version_number }}</strong> <span class="mono">({{ pv.version_id[:8] }})</span></td>
+                <td><span class="badge {% if pv.status == 'active' %}badge-ok{% elif pv.status == 'candidate' %}badge-info{% else %}badge-warn{% endif %}">{{ pv.status }}</span></td>
+                <td>{{ pv.source_correction_count }} corrections · {{ pv.learned_patterns | length }} patterns</td>
+                <td>{{ pv.eval_score if pv.eval_score is not none else '—' }}</td>
+                <td>
+                  {% if pv.status == 'candidate' %}
+                    <form method="post" action="/inbox/prompts/{{ pv.version_id }}/evaluate" style="display: inline;">
+                      <button type="submit" class="btn btn-sm">Evaluate</button>
+                    </form>
+                    <form method="post" action="/inbox/prompts/{{ pv.version_id }}/promote" style="display: inline;">
+                      <button type="submit" class="btn btn-sm btn-primary">Promote</button>
+                    </form>
+                  {% else %}
+                    <span style="color: var(--text-soft);">—</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% endif %}
+    </section>
+
+    <!-- Simulated Outbound Log -->
+    <section class="card">
+      <h2>Simulated Outbound Email Log ({{ outbound_logs | length }})</h2>
+      {% if outbound_logs %}
+        <table>
+          <thead>
+            <tr>
+              <th>Recipient</th>
+              <th>Subject</th>
+              <th>Mode</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for log in outbound_logs %}
+              <tr>
+                <td class="mono">{{ log.recipient_redacted }}</td>
+                <td>{{ log.subject }}</td>
+                <td><span class="badge">{{ log.send_mode }} · {{ log.transport_mode }}</span></td>
+                <td><span class="badge badge-ok">{{ 'Logged' if log.validation_passed else 'Failed' }}</span></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p style="color: var(--text-soft);">No simulated sends recorded yet.</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

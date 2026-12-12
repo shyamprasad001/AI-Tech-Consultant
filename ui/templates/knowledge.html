@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+{% block title %}Knowledge Brain{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Knowledge Brain (Task 1)</h1>
+    <p>Ask product questions with grounded citations, inspect UI screenshots, trigger ingestion, and resolve human escalations.</p>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div>
+    <!-- Ask Knowledge Brain -->
+    <section class="card">
+      <h2>Ask a Product Question</h2>
+      <form method="post" action="/knowledge/query">
+        <div class="form-row">
+          <label for="query">Question</label>
+          <textarea id="query" name="query" placeholder="e.g., How do I configure custom member search filters or SSO authentication?">{{ query_text }}</textarea>
+        </div>
+        <div class="form-inline">
+          <div style="width: 96px;">
+            <label for="top_k">Top K</label>
+            <input id="top_k" name="top_k" type="number" min="1" max="20" value="{{ top_k }}" />
+          </div>
+          <label class="checkbox-label" style="margin-bottom: 6px;">
+            <input type="checkbox" name="include_images" value="true" {% if include_images %}checked{% endif %} />
+            Include screenshot descriptions &amp; image references
+          </label>
+          <button type="submit" class="btn btn-primary" style="margin-left: auto;">Ask Knowledge Brain</button>
+        </div>
+      </form>
+
+      {% if query_result %}
+        <hr style="border: none; border-top: 1px solid var(--border); margin: 16px 0;" />
+        <div class="meta-row">
+          {% if query_result.grounded and not query_result.insufficient_evidence %}
+            <span class="badge badge-ok">Grounded Answer</span>
+          {% else %}
+            <span class="badge badge-warn">Insufficient Evidence — Escalation Required</span>
+          {% endif %}
+          <span class="badge">Confidence: {{ (query_result.confidence * 100) | round(0) | int }}%</span>
+          {% if query_result.model_used %}
+            <span class="mono">{{ query_result.model_used }}</span>
+          {% endif %}
+        </div>
+
+        {% if query_result.insufficient_evidence or query_result.needs_human %}
+          <div class="alert alert-warn">
+            <strong>Human Review / Escalation Needed</strong>
+            {% if query_result.insufficiency_reason %}
+              ({{ query_result.insufficiency_reason }})
+            {% endif %}
+            {% if query_result.escalation and query_result.escalation.escalation_id %}
+              — Ticket <code class="mono">{{ query_result.escalation.escalation_id }}</code> created in the escalation queue on the right. Resolve it below to publish verified knowledge back into retrieval.
+            {% elif query_result.escalation and query_result.escalation.reason %}
+              — {{ query_result.escalation.reason }}
+            {% endif %}
+          </div>
+        {% endif %}
+
+        <div class="answer-box">{{ query_result.answer }}</div>
+
+        <h3>Source Citations ({{ query_result.citations | length }})</h3>
+        {% if query_result.citations %}
+          <div class="item-list">
+            {% for cite in query_result.citations %}
+              <div class="list-item">
+                <div class="meta-row">
+                  <strong>{{ cite.title }}</strong>
+                  {% if cite.section %}<span>· {{ cite.section }}</span>{% endif %}
+                  <span class="badge badge-info">Score: {{ cite.relevance_score | round(2) }}</span>
+                </div>
+                {% if cite.source_url %}
+                  <div style="margin-bottom: 6px; font-size: 12.5px;">
+                    <a href="{{ cite.source_url }}" target="_blank" rel="noopener noreferrer">{{ cite.source_url }}</a>
+                  </div>
+                {% endif %}
+                <div style="color: var(--text-muted); font-size: 13px;">{{ cite.excerpt }}</div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p style="color: var(--text-soft);">No verified supporting citations returned.</p>
+        {% endif %}
+
+        <h3>Image &amp; Screenshot References ({{ query_result.image_references | length }})</h3>
+        {% if query_result.image_references %}
+          <div class="image-grid">
+            {% for img in query_result.image_references %}
+              <div class="image-card">
+                {% if img.image_url and img.image_url.startswith('http') %}
+                  <a href="{{ img.image_url }}" target="_blank" rel="noopener noreferrer">
+                    <img src="{{ img.image_url }}" alt="{{ img.alt_text or img.caption or 'Article screenshot' }}" />
+                  </a>
+                {% endif %}
+                <div style="font-weight: 600; font-size: 12.5px;">{{ img.page_or_section or 'Screenshot' }}</div>
+                {% if img.caption %}
+                  <div style="font-size: 12.5px; margin-top: 4px;">{{ img.caption }}</div>
+                {% endif %}
+                {% if img.alt_text %}
+                  <div style="font-size: 12px; color: var(--text-soft); margin-top: 3px;">Alt: {{ img.alt_text }}</div>
+                {% endif %}
+                <div style="font-size: 11.5px; margin-top: 4px; word-break: break-all;">
+                  <a href="{{ img.image_url }}" target="_blank" rel="noopener noreferrer">{{ img.image_url }}</a>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p style="color: var(--text-soft);">No screenshots linked to the cited excerpts.</p>
+        {% endif %}
+      {% endif %}
+    </section>
+
+    <!-- Ingestion Controls & Status -->
+    <section class="card">
+      <h2>Ingestion Pipeline &amp; Knowledge Index</h2>
+      <form method="post" action="/knowledge/ingestion/run">
+        <div class="form-inline" style="margin-bottom: 10px;">
+          <div style="flex: 1; min-width: 180px;">
+            <label for="source_label">Source Label</label>
+            <input id="source_label" name="source_label" type="text" value="brilliant-directories-docs" />
+          </div>
+          <div style="width: 110px;">
+            <label for="max_pages">Max Pages</label>
+            <input id="max_pages" name="max_pages" type="number" min="1" max="200" value="15" />
+          </div>
+        </div>
+        <div class="form-inline" style="margin-bottom: 12px;">
+          <label class="checkbox-label"><input type="checkbox" name="dry_run" value="true" checked /> Dry run</label>
+          <label class="checkbox-label"><input type="checkbox" name="execute_sync" value="true" /> Execute sync</label>
+          <label class="checkbox-label"><input type="checkbox" name="enable_vision" value="true" /> Enable screenshot vision</label>
+          <label class="checkbox-label"><input type="checkbox" name="full_refresh" value="true" /> Full refresh</label>
+          <button type="submit" class="btn btn-primary" style="margin-left: auto;">Trigger Ingestion Run</button>
+        </div>
+      </form>
+
+      {% if ingestion_status and ingestion_status.runs %}
+        <table>
+          <thead>
+            <tr>
+              <th>Run / Version</th>
+              <th>Status</th>
+              <th>Discovered / Indexed</th>
+              <th>Summary</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for run in ingestion_status.runs %}
+              <tr>
+                <td>
+                  <div class="mono">{{ run.run_id[:12] }}...</div>
+                  <div style="font-size: 12px; color: var(--text-soft);">v{{ run.version_number }} · {{ run.source_label }}</div>
+                </td>
+                <td>
+                  <span class="badge {% if run.status == 'completed' %}badge-ok{% elif run.status == 'failed' %}badge-danger{% elif run.status == 'rolled_back' %}badge-warn{% else %}badge-info{% endif %}">
+                    {{ run.status }}
+                  </span>
+                </td>
+                <td>{{ run.pages_discovered }} / {{ run.pages_indexed }} ({{ run.images_extracted }} imgs)</td>
+                <td>
+                  {% if run.summary %}
+                    +{{ run.summary.added }} / ~{{ run.summary.updated }} / -{{ run.summary.removed }} / err:{{ run.summary.failed }}
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+                <td>
+                  {% if run.status == 'completed' %}
+                    <form method="post" action="/knowledge/ingestion/{{ run.run_id }}/rollback" style="display: inline;">
+                      <button type="submit" class="btn btn-sm">Rollback</button>
+                    </form>
+                  {% else %}
+                    <span style="color: var(--text-soft);">—</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p style="color: var(--text-soft);">No ingestion runs recorded yet.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <!-- Right Column: Human Escalations & Resolution -->
+  <div>
+    <section class="card">
+      <h2>Human Escalation Queue ({{ escalations | length }})</h2>
+      <p style="color: var(--text-muted); margin-top: 0;">
+        Resolving an open ticket stores a versioned verified answer in the Knowledge Brain so future queries and downstream agents cite it immediately.
+      </p>
+
+      {% if escalations %}
+        <div class="item-list">
+          {% for esc in escalations %}
+            <div class="list-item">
+              <div class="meta-row">
+                <span class="badge {% if esc.status == 'resolved' %}badge-ok{% else %}badge-warn{% endif %}">{{ esc.status }}</span>
+                <span class="badge">Priority: {{ esc.priority }}</span>
+                <span class="mono">{{ esc.escalation_id }}</span>
+              </div>
+              <div style="font-weight: 600; margin-bottom: 4px;">{{ esc.query }}</div>
+              <div style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 6px;">Reason: {{ esc.reason }}</div>
+
+              {% if esc.status == 'resolved' %}
+                <div class="answer-box" style="padding: 10px; font-size: 13px;">
+                  <div><strong>Approved Answer:</strong> {{ esc.approved_answer or esc.resolution_notes }}</div>
+                  <div style="margin-top: 4px; color: var(--text-soft); font-size: 12px;">
+                    Resolved by {{ esc.resolved_by }}
+                    {% if esc.knowledge_record_id %} · Knowledge ID: <span class="mono">{{ esc.knowledge_record_id }}</span>{% endif %}
+                  </div>
+                </div>
+              {% else %}
+                <details {% if loop.first %}open{% endif %}>
+                  <summary>Resolve Escalation &amp; Publish Knowledge</summary>
+                  <form method="post" action="/knowledge/escalations/{{ esc.escalation_id }}/resolve" style="margin-top: 10px;">
+                    <div class="form-row">
+                      <label>Resolved By</label>
+                      <input type="text" name="resolved_by" value="senior-consultant" required />
+                    </div>
+                    <div class="form-row">
+                      <label>Approved Customer-Facing Answer</label>
+                      <textarea name="approved_answer" required placeholder="Verified step-by-step product answer..."></textarea>
+                    </div>
+                    <div class="form-row">
+                      <label>Resolution Notes / Internal Verification</label>
+                      <input type="text" name="resolution_notes" value="Verified directly in product admin settings." required />
+                    </div>
+                    <div class="form-inline" style="margin-bottom: 10px;">
+                      <div style="flex: 1;">
+                        <label>Verified Source URL(s)</label>
+                        <input type="text" name="verified_sources" placeholder="https://support.brilliantdirectories.com/..." />
+                      </div>
+                      <div style="width: 150px;">
+                        <label>Scope</label>
+                        <select name="knowledge_scope">
+                          <option value="global">global</option>
+                          <option value="account_specific">account_specific</option>
+                          <option value="temporary">temporary</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="form-inline">
+                      <label class="checkbox-label">
+                        <input type="checkbox" name="publish_to_knowledge_base" value="true" checked />
+                        Publish to retrieval index
+                      </label>
+                      <button type="submit" class="btn btn-primary btn-sm" style="margin-left: auto;">Resolve &amp; Publish</button>
+                    </div>
+                  </form>
+                </details>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p style="color: var(--text-soft);">No escalation tickets yet. Unanswered queries automatically appear here.</p>
+      {% endif %}
+
+      <details style="margin-top: 14px;">
+        <summary>Create Manual Escalation Ticket</summary>
+        <form method="post" action="/knowledge/escalations/create" style="margin-top: 10px;">
+          <div class="form-row">
+            <label>Question</label>
+            <input type="text" name="query" required placeholder="Question requiring human verification" />
+          </div>
+          <div class="form-row">
+            <label>Reason</label>
+            <input type="text" name="reason" required placeholder="Documentation gap or account nuance" />
+          </div>
+          <div class="form-inline">
+            <div style="width: 130px;">
+              <label>Priority</label>
+              <select name="priority">
+                <option value="medium">medium</option>
+                <option value="high">high</option>
+                <option value="low">low</option>
+              </select>
+            </div>
+            <div style="flex: 1;">
+              <label>Requester Email (optional)</label>
+              <input type="email" name="requester_email" placeholder="client@example.com" />
+            </div>
+            <button type="submit" class="btn btn-sm">Create Ticket</button>
+          </div>
+        </form>
+      </details>
+    </section>
+  </div>
+</div>
+{% endblock %}

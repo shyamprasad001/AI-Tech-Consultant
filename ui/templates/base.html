@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}AI Tech Consultant{% endblock %} — BusinessLabs</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">AI</div>
+        <div>
+          <div class="brand-title">AI Tech Consultant</div>
+          <div class="brand-sub">Grounded Knowledge · Inbox Triage · Meeting-to-Scope</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Primary workflows">
+        <a class="nav-tab {% if active_nav == 'knowledge' %}active{% endif %}" href="/knowledge">
+          1. Knowledge Brain
+        </a>
+        <a class="nav-tab {% if active_nav == 'inbox' %}active{% endif %}" href="/inbox">
+          2. Inbox Review
+        </a>
+        <a class="nav-tab {% if active_nav == 'scope' %}active{% endif %}" href="/scope">
+          3. Scope &amp; Proposal
+        </a>
+      </nav>
+
+      <div class="health-pills" aria-label="Service status">
+        <span class="badge {% if health.task1.ok %}badge-ok{% else %}badge-danger{% endif %}" title="{{ health.task1.detail or 'Task 1 reachable' }}">
+          Task 1 KB: {{ health.task1.status }}
+        </span>
+        <span class="badge {% if health.task2.ok %}badge-ok{% else %}badge-danger{% endif %}" title="{{ health.task2.detail or 'Task 2 reachable' }}">
+          Task 2 Inbox: {{ health.task2.status }}
+        </span>
+        <span class="badge {% if health.task3.ok %}badge-ok{% else %}badge-danger{% endif %}" title="{{ health.task3.detail or 'Task 3 reachable' }}">
+          Task 3 Scope: {{ health.task3.status }}
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    {% if flash %}
+      <div class="alert alert-{{ flash_kind if flash_kind in ['ok', 'warn', 'danger', 'info'] else 'info' }}" role="status">
+        {{ flash }}
+      </div>
+    {% endif %}
+
+    {% if backend_error %}
+      <div class="alert alert-danger" role="alert">
+        <strong>Backend Service Issue:</strong> {{ backend_error }}
+      </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

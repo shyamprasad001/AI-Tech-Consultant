@@ -1,0 +1,430 @@
+{% extends "base.html" %}
+{% block title %}Scope & Proposal Builder{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Scope &amp; Proposal Builder (Task 3)</h1>
+    <p>Ingest client transcripts, verify product feasibility via Task 1 HTTP, compare follow-up changes against approved baselines, and gate client release.</p>
+  </div>
+</div>
+
+<!-- Start New Draft or Switch Project -->
+<div class="grid-2">
+  <section class="card">
+    <h2>Generate Initial Scope &amp; Proposal Draft</h2>
+    <form method="post" action="/scope/drafts" enctype="multipart/form-data">
+      <div class="form-row">
+        <label for="sample_filename">Select Sample Meeting Transcript</label>
+        <select id="sample_filename" name="sample_filename">
+          <option value="">-- Choose a sample transcript --</option>
+          {% for t in transcripts %}
+            <option value="{{ t.filename }}">{{ t.filename }} — {{ t.title }} ({{ t.meeting_date }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <details>
+        <summary>Or Upload a .txt File / Paste Custom Transcript</summary>
+        <div class="form-row" style="margin-top: 10px;">
+          <label>Upload Transcript (.txt)</label>
+          <input type="file" name="transcript_file" accept=".txt,text/plain" />
+        </div>
+        <div class="form-row">
+          <label>Paste Raw Transcript Text</label>
+          <textarea name="transcript_text" placeholder="[00:01] Client (Alex): We want custom checkout notifications..."></textarea>
+        </div>
+      </details>
+      <div class="form-inline" style="margin-top: 12px;">
+        <div style="flex: 1;">
+          <label>Author / Consultant</label>
+          <input type="text" name="created_by" value="lead-architect" />
+        </div>
+        <div style="width: 110px;">
+          <label>Hourly Rate</label>
+          <input type="text" name="hourly_rate" placeholder="150" />
+        </div>
+        <div style="width: 90px;">
+          <label>Currency</label>
+          <input type="text" name="currency" placeholder="USD" />
+        </div>
+        <button type="submit" class="btn btn-primary">Build Draft Package</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Projects &amp; Follow-Up Baseline Diff</h2>
+    {% if projects %}
+      <div class="form-row">
+        <label>Active Project</label>
+        <div class="item-list">
+          {% for p in projects %}
+            <a href="/scope?project_id={{ p.project_id }}" style="text-decoration: none; color: inherit;">
+              <div class="list-item {% if selected_project_id == p.project_id %}selected{% endif %}">
+                <div class="meta-row">
+                  <strong>{{ p.project_title }}</strong>
+                  <span class="mono">{{ p.project_id }}</span>
+                  <span class="badge {% if p.approved_version_id %}badge-ok{% else %}badge-warn{% endif %}">
+                    {{ 'Approved v' ~ p.approved_version_number if p.approved_version_id else 'No Approved Baseline' }}
+                  </span>
+                </div>
+                <div style="font-size: 12px; color: var(--text-soft);">
+                  {{ p.version_count }} version(s) · Latest: v{{ p.latest_version_number }} ({{ p.latest_status }})
+                </div>
+              </div>
+            </a>
+          {% endfor %}
+        </div>
+      </div>
+
+      {% if selected_project_id %}
+        <hr style="border: none; border-top: 1px solid var(--border); margin: 14px 0;" />
+        <h3>Compare Follow-Up Meeting Against Approved Baseline</h3>
+        {% if not history or not history.active_approved_version_id %}
+          <div class="alert alert-warn">
+            Approve an initial version first before running follow-up baseline diffing.
+          </div>
+        {% endif %}
+        <form method="post" action="/scope/projects/{{ selected_project_id }}/followup-diff" enctype="multipart/form-data">
+          <div class="form-row">
+            <label>Follow-Up Transcript Fixture (e.g., Meeting C)</label>
+            <select name="sample_filename">
+              <option value="">-- Choose follow-up transcript --</option>
+              {% for t in transcripts %}
+                <option value="{{ t.filename }}" {% if 'followup' in t.filename %}selected{% endif %}>
+                  {{ t.filename }} — {{ t.title }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-inline">
+            <div style="flex: 1;">
+              <label>Or Upload Follow-Up (.txt)</label>
+              <input type="file" name="transcript_file" accept=".txt,text/plain" />
+            </div>
+            <button type="submit" class="btn btn-primary">Compare Against Baseline</button>
+          </div>
+        </form>
+      {% endif %}
+    {% else %}
+      <p style="color: var(--text-soft);">No scoping projects yet. Generate a draft from Meeting A or upload a transcript on the left.</p>
+    {% endif %}
+  </section>
+</div>
+
+{% if selected_version %}
+  {% set pkg = selected_version.package %}
+  {% set view = pkg.project_view %}
+  {% set feas = pkg.feasibility_report %}
+  {% set sow = pkg.scope_of_work %}
+  {% set est = pkg.estimates %}
+  {% set prop = pkg.proposal %}
+
+  <!-- Version Switcher + Human Approval Gate -->
+  <section class="card">
+    <div class="meta-row" style="justify-content: space-between;">
+      <div>
+        <span style="font-weight: 700; font-size: 16px;">{{ sow.project_title }}</span>
+        <span class="mono" style="margin-left: 8px;">{{ selected_version.version_id }}</span>
+        <span class="badge {% if selected_version.status == 'approved' %}badge-ok{% elif selected_version.status == 'rejected' %}badge-danger{% elif selected_version.status == 'superseded' %}badge{% else %}badge-warn{% endif %}">
+          Status: {{ selected_version.status }}
+        </span>
+        {% if selected_version.released_to_client %}
+          <span class="badge badge-ok">Released to Client</span>
+        {% else %}
+          <span class="badge badge-warn">Not Released</span>
+        {% endif %}
+      </div>
+
+      <div class="nav-tabs">
+        {% for ver in versions %}
+          <a class="nav-tab {% if ver.version_id == selected_version.version_id %}active{% endif %}"
+             href="/scope?project_id={{ selected_project_id }}&version_id={{ ver.version_id }}">
+            v{{ ver.version_number }} ({{ ver.status }})
+          </a>
+        {% endfor %}
+      </div>
+    </div>
+
+    {% if task1_unavailable_in_version %}
+      <div class="alert alert-danger" style="margin-top: 10px;">
+        <strong>Knowledge service unavailable during feasibility verification:</strong> Unverified requirements were marked <code class="mono">needs_clarification</code> with mandatory expert review rather than inventing platform capabilities.
+      </div>
+    {% endif %}
+
+    <!-- Approval & Release Gate Controls -->
+    <div style="background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-top: 12px;">
+      <div class="form-inline" style="justify-content: space-between;">
+        {% if selected_version.status == 'draft' %}
+          <form method="post" action="/scope/versions/{{ selected_version.version_id }}/approve" class="form-inline" style="flex: 1;">
+            <input type="hidden" name="project_id" value="{{ selected_project_id }}" />
+            <div style="width: 170px;">
+              <label>Reviewer ID</label>
+              <input type="text" name="reviewer_id" value="principal-consultant" required />
+            </div>
+            <div style="flex: 1; min-width: 180px;">
+              <label>Review Notes</label>
+              <input type="text" name="review_notes" placeholder="Approval or rejection notes..." />
+            </div>
+            <button type="submit" class="btn btn-primary">Approve as Baseline</button>
+            <button type="submit" formaction="/scope/versions/{{ selected_version.version_id }}/reject" class="btn btn-danger">Reject Draft</button>
+          </form>
+        {% else %}
+          <div style="font-size: 13px; color: var(--text-muted);">
+            Reviewed by <strong>{{ selected_version.reviewed_by or '—' }}</strong>
+            {% if selected_version.review_notes %} · Notes: {{ selected_version.review_notes }}{% endif %}
+          </div>
+        {% endif %}
+
+        <form method="post" action="/scope/versions/{{ selected_version.version_id }}/release" class="form-inline">
+          <input type="hidden" name="project_id" value="{{ selected_project_id }}" />
+          <input type="hidden" name="actor" value="account-lead" />
+          <button type="submit" class="btn {% if selected_version.status == 'approved' and not selected_version.released_to_client %}btn-primary{% endif %}">
+            Release Proposal to Client
+          </button>
+        </form>
+      </div>
+      {% if selected_version.status != 'approved' %}
+        <div style="font-size: 12px; color: var(--warn-text); margin-top: 6px;">
+          Human Approval Gate active: clicking Release before approval is enforced and blocked (HTTP 403).
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <!-- Follow-Up Baseline Diff Report -->
+  {% if selected_version.change_report %}
+    {% set cr = selected_version.change_report %}
+    <section class="card">
+      <h2>Baseline Comparison Report (vs. Approved v{{ cr.baseline_version_number }})</h2>
+      <div class="meta-row">
+        <span class="badge badge-ok">Added: {{ cr.counts_by_category.get('added', 0) }}</span>
+        <span class="badge badge-info">Modified: {{ cr.counts_by_category.get('modified', 0) }}</span>
+        <span class="badge badge-warn">Removed: {{ cr.counts_by_category.get('removed', 0) }}</span>
+        <span class="badge badge-warn">Out of Scope: {{ cr.counts_by_category.get('potentially_out_of_scope', 0) }}</span>
+        <span class="badge badge-danger">Conflicts: {{ cr.counts_by_category.get('unresolved_conflicts', 0) }}</span>
+        <span class="badge">
+          Likely Hours Delta: {{ '+' if cr.estimate_diff.delta_likely_hours >= 0 else '' }}{{ cr.estimate_diff.delta_likely_hours }}h
+          ({{ cr.estimate_diff.baseline_likely_hours }}h &rarr; {{ cr.estimate_diff.revised_likely_hours }}h)
+        </span>
+        {% if cr.previous_target_date or cr.revised_target_date %}
+          <span class="badge">Target Date: {{ cr.previous_target_date or '—' }} &rarr; {{ cr.revised_target_date or '—' }}</span>
+        {% endif %}
+      </div>
+      <p>{{ cr.summary }}</p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Diff Category</th>
+            <th>Item</th>
+            <th>Description &amp; Impact</th>
+            <th>Source Passage</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for diff in cr.get('items', []) %}
+            <tr>
+              <td>
+                <span class="badge {% if diff.category == 'added' %}badge-ok{% elif diff.category == 'unresolved_conflicts' %}badge-danger{% elif diff.category in ['removed', 'potentially_out_of_scope'] %}badge-warn{% else %}badge-info{% endif %}">
+                  {{ diff.category }}
+                </span>
+              </td>
+              <td><strong>{{ diff.title }}</strong></td>
+              <td>
+                <div>{{ diff.description }}</div>
+                <div style="font-size: 12px; color: var(--text-soft); margin-top: 3px;">Impact: {{ diff.impact_notes }}</div>
+              </td>
+              <td style="font-size: 12px;">
+                {% for s in diff.source_refs %}
+                  <div>[{{ s.timestamp_start }}] {{ s.speaker }}: "{{ (s.quote or '')[:120] }}"</div>
+                {% endfor %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+  {% endif %}
+
+  <!-- Requirements & Product Feasibility -->
+  <section class="card">
+    <h2>Extracted Requirements &amp; Task 1 Feasibility ({{ view.requirements | length }})</h2>
+    <div class="meta-row">
+      <span class="badge badge-ok">Explicit: {{ view.explicit_requirements_count }}</span>
+      <span class="badge badge-warn">Inferred / Assumption: {{ view.inferred_requirements_count }}</span>
+      {% if view.current_target_date %}
+        <span class="badge">Target Date: {{ view.current_target_date }}</span>
+      {% endif %}
+    </div>
+
+    {% set feas_by_req = {} %}
+    {% for fi in feas.get('items', []) %}
+      {% set _ = feas_by_req.update({fi.requirement_id: fi}) %}
+    {% endfor %}
+
+    <table>
+      <thead>
+        <tr>
+          <th>ID &amp; Origin</th>
+          <th>Requirement &amp; Source Reference</th>
+          <th>Task 1 Feasibility</th>
+          <th>Citations / Limitations</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for req in view.requirements %}
+          {% set fi = feas_by_req.get(req.requirement_id) %}
+          <tr>
+            <td>
+              <div class="mono">{{ req.requirement_id }}</div>
+              <span class="badge {% if req.is_inferred %}badge-warn{% else %}badge-ok{% endif %}">
+                {{ 'inferred' if req.is_inferred else 'explicit' }}
+              </span>
+              <div style="font-size: 11.5px; color: var(--text-soft); margin-top: 3px;">{{ req.priority }} · {{ req.status }}</div>
+            </td>
+            <td>
+              <strong>{{ req.description }}</strong>
+              <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">
+                [{{ req.source_ref.meeting_id }} {{ req.source_ref.timestamp_start }}] {{ req.source_ref.speaker }}: "{{ req.source_ref.quote }}"
+              </div>
+            </td>
+            <td>
+              {% if fi %}
+                <span class="badge {% if fi.classification == 'existing_configuration' %}badge-ok{% elif fi.classification == 'existing_feature_with_limitation' %}badge-info{% elif fi.classification == 'needs_clarification' %}badge-danger{% else %}badge-warn{% endif %}">
+                  {{ fi.classification }}
+                </span>
+                {% if fi.requires_expert_verification %}
+                  <div style="font-size: 11.5px; color: var(--warn-text); margin-top: 4px;">Expert check needed</div>
+                {% endif %}
+              {% endif %}
+            </td>
+            <td style="font-size: 12.5px;">
+              {% if fi %}
+                <div>{{ fi.rationale }}</div>
+                {% for c in fi.citations %}
+                  <div style="margin-top: 3px;">
+                    Cite: <a href="{{ c.source_url or '#' }}" target="_blank" rel="noopener noreferrer">{{ c.title }}</a>
+                  </div>
+                {% endfor %}
+                {% if fi.error_detail %}
+                  <div style="color: var(--danger-text); margin-top: 3px;">{{ fi.error_detail }}</div>
+                {% endif %}
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <!-- Scope of Work & Task Hour Estimates -->
+  <div class="grid-2">
+    <section class="card">
+      <h2>Scope of Work &amp; Verifiable Deliverables</h2>
+      <p><strong>Objective:</strong> {{ sow.project_objective }}</p>
+      <p><strong>Current Problem:</strong> {{ sow.current_problem }}</p>
+      <p><strong>Proposed Solution:</strong> {{ sow.proposed_solution }}</p>
+
+      <h3>Deliverables ({{ sow.deliverables | length }})</h3>
+      <div class="item-list">
+        {% for d in sow.deliverables %}
+          <div class="list-item">
+            <div class="meta-row">
+              <strong>{{ d.title }}</strong>
+              <span class="badge badge-info">{{ d.feasibility_category }}</span>
+            </div>
+            <ul style="margin: 4px 0 0 18px; padding: 0;">
+              {% for ac in d.acceptance_criteria %}
+                <li style="font-size: 12.5px;">{{ ac }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% endfor %}
+      </div>
+
+      {% if sow.exclusions %}
+        <h3>Explicit Exclusions</h3>
+        <ul style="margin: 4px 0 0 18px; font-size: 12.5px;">
+          {% for ex in sow.exclusions %}<li>{{ ex }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <h2>Task Hour Estimates &amp; Pricing</h2>
+      <div class="meta-row">
+        <span class="badge badge-info">
+          Total Hours: {{ est.total_low_hours }}h – {{ est.total_likely_hours }}h – {{ est.total_high_hours }}h
+        </span>
+        <span class="badge badge-ok">
+          Likely Cost: {{ prop.effort_and_pricing.currency }} {{ prop.effort_and_pricing.likely_total }}
+        </span>
+      </div>
+      <p style="font-size: 12.5px; color: var(--text-muted);">{{ est.uncertainty_summary }}</p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Task &amp; Phase</th>
+            <th>Low / Likely / High</th>
+            <th>Confidence</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for task in est.tasks %}
+            <tr>
+              <td>
+                <strong>{{ task.title }}</strong>
+                <div style="font-size: 11.5px; color: var(--text-soft);">{{ task.category }} · {{ task.deliverable_id }}</div>
+              </td>
+              <td class="mono">{{ task.low_hours }}h / {{ task.likely_hours }}h / {{ task.high_hours }}h</td>
+              <td><span class="badge">{{ task.confidence_level }}</span></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <!-- Client Proposal & Immutable Audit History -->
+  <div class="grid-2">
+    <section class="card">
+      <h2>Client Proposal Draft — {{ prop.proposal_title }}</h2>
+      <p><strong>Executive Summary:</strong> {{ prop.executive_summary }}</p>
+      <p><strong>Problem &amp; Solution:</strong> {{ prop.problem_and_solution }}</p>
+      <h3>Provisional Milestones</h3>
+      <ul style="margin: 4px 0 0 18px; font-size: 13px;">
+        {% for ms in prop.timeline_and_milestones %}
+          <li><strong>{{ ms.milestone_name }}:</strong> {{ ms.target_window }}</li>
+        {% endfor %}
+      </ul>
+      <p style="margin-top: 10px;"><strong>Approval &amp; Next Steps:</strong> {{ prop.approval_and_next_steps }}</p>
+    </section>
+
+    <section class="card">
+      <h2>Version Audit History ({{ audit_events | length }})</h2>
+      {% if audit_events %}
+        <table>
+          <thead>
+            <tr>
+              <th>Event</th>
+              <th>Version</th>
+              <th>Actor</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for evt in audit_events %}
+              <tr>
+                <td><span class="badge">{{ evt.event_type }}</span></td>
+                <td class="mono">{{ evt.version_id }}</td>
+                <td>{{ evt.actor }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% endif %}
+    </section>
+  </div>
+{% endif %}
+{% endblock %}
