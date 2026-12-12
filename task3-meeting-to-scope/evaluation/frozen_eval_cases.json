@@ -1,0 +1,207 @@
+{
+  "dataset_version": "1.0.0",
+  "task": "task3-meeting-to-scope",
+  "description": "Frozen 22-case evaluation suite covering requirement extraction, explicit-vs-inferred separation, ambiguity detection, all 4 feasibility classes, acceptance criteria, hour estimation, baseline diffs (added/modified/removed/out-of-scope/conflicts), and approval gates.",
+  "cases": [
+    {
+      "case_id": "t3-extract-01",
+      "split": "dev",
+      "category": "explicit_extraction",
+      "eval_type": "extraction",
+      "sample_filename": "meeting_a_website_improvements.txt",
+      "min_requirements": 3,
+      "min_explicit_count": 2
+    },
+    {
+      "case_id": "t3-extract-02",
+      "split": "dev",
+      "category": "explicit_vs_inferred",
+      "eval_type": "extraction",
+      "sample_filename": "meeting_b_ecommerce_workflow.txt",
+      "min_requirements": 3,
+      "require_source_passage_quotes": true
+    },
+    {
+      "case_id": "t3-extract-03",
+      "split": "held_out",
+      "category": "ambiguity_detection",
+      "eval_type": "extraction",
+      "sample_filename": "meeting_b_ecommerce_workflow.txt",
+      "min_open_questions": 1,
+      "min_contradictions": 1
+    },
+    {
+      "case_id": "t3-extract-04",
+      "split": "held_out",
+      "category": "explicit_vs_inferred",
+      "eval_type": "extraction_inline",
+      "transcript_text": "Project-ID: proj-heldout-portal\nMeeting-ID: mtg-ho-01\nTitle: Client Billing Portal Discovery\nDate: 2026-12-09\n\n[00:01:00] Client (Maya): We explicitly need CSV invoice export for finance admins.\n[00:02:15] Consultant (Lee): Should we assume nightly SFTP backup is also needed, or keep exports manual?\n[00:03:00] Client (Maya): Nightly SFTP format is TBD and not yet confirmed by IT.",
+      "min_requirements": 1,
+      "min_open_questions": 1
+    },
+    {
+      "case_id": "t3-feas-01",
+      "split": "dev",
+      "category": "feasibility_existing_configuration",
+      "eval_type": "feasibility_single",
+      "requirement_description": "Enable location and category member search filters in directory search.",
+      "mock_task1_mode": "existing_configuration",
+      "expected_classification": "existing_configuration"
+    },
+    {
+      "case_id": "t3-feas-02",
+      "split": "held_out",
+      "category": "feasibility_with_limitation",
+      "eval_type": "feasibility_single",
+      "requirement_description": "Trigger automatic multi-currency refunds via Stripe payment plugin.",
+      "mock_task1_mode": "existing_feature_with_limitation",
+      "expected_classification": "existing_feature_with_limitation"
+    },
+    {
+      "case_id": "t3-feas-03",
+      "split": "held_out",
+      "category": "feasibility_custom_dev",
+      "eval_type": "feasibility_single",
+      "requirement_description": "Build custom real-time SAP ERP two-way inventory sync daemon.",
+      "mock_task1_mode": "potential_custom_development",
+      "expected_classification": "potential_custom_development"
+    },
+    {
+      "case_id": "t3-feas-04",
+      "split": "held_out",
+      "category": "feasibility_needs_clarification",
+      "eval_type": "feasibility_single",
+      "requirement_description": "Connect legacy on-premise authentication bridge with unclear protocol.",
+      "mock_task1_mode": "needs_clarification",
+      "expected_classification": "needs_clarification"
+    },
+    {
+      "case_id": "t3-feas-unavail-05",
+      "split": "held_out",
+      "category": "task1_unavailable_fallback",
+      "eval_type": "feasibility_single",
+      "requirement_description": "Configure member onboarding checklist widget.",
+      "mock_task1_mode": "unavailable",
+      "expected_classification": "needs_clarification",
+      "expect_expert_verification": true
+    },
+    {
+      "case_id": "t3-sow-01",
+      "split": "dev",
+      "category": "verifiable_acceptance_criteria",
+      "eval_type": "full_package",
+      "sample_filename": "meeting_a_website_improvements.txt",
+      "min_deliverables": 2,
+      "disallow_vague_ac_phrases": ["improve search", "make mobile better"]
+    },
+    {
+      "case_id": "t3-sow-02",
+      "split": "held_out",
+      "category": "verifiable_acceptance_criteria",
+      "eval_type": "full_package",
+      "sample_filename": "meeting_b_ecommerce_workflow.txt",
+      "min_deliverables": 2,
+      "require_exclusions": true
+    },
+    {
+      "case_id": "t3-est-01",
+      "split": "dev",
+      "category": "effort_estimation",
+      "eval_type": "full_package",
+      "sample_filename": "meeting_a_website_improvements.txt",
+      "require_ordered_ranges": true,
+      "min_task_count": 3
+    },
+    {
+      "case_id": "t3-est-02",
+      "split": "held_out",
+      "category": "effort_estimation",
+      "eval_type": "full_package",
+      "transcript_text": "Project-ID: proj-heldout-est\nMeeting-ID: mtg-est-01\nTitle: Webhook Integration Scope\nDate: 2026-12-10\n\n[00:01:00] Client (Raj): We need custom order webhook retries and dead-letter logging by March 1.",
+      "require_ordered_ranges": true,
+      "require_uncertainty_summary": true
+    },
+    {
+      "case_id": "t3-prop-01",
+      "split": "held_out",
+      "category": "proposal_consistency",
+      "eval_type": "full_package",
+      "sample_filename": "meeting_a_website_improvements.txt",
+      "hourly_rate": 175.0,
+      "currency": "EUR",
+      "tax_rate_percent": 10.0,
+      "verify_pricing_math": true
+    },
+    {
+      "case_id": "t3-diff-added-01",
+      "split": "dev",
+      "category": "diff_added",
+      "eval_type": "baseline_diff",
+      "baseline_filename": "meeting_a_website_improvements.txt",
+      "followup_filename": "meeting_c_website_followup.txt",
+      "expected_diff_category": "added"
+    },
+    {
+      "case_id": "t3-diff-modified-02",
+      "split": "held_out",
+      "category": "diff_modified",
+      "eval_type": "baseline_diff",
+      "baseline_filename": "meeting_a_website_improvements.txt",
+      "followup_filename": "meeting_c_website_followup.txt",
+      "expected_diff_category": "modified"
+    },
+    {
+      "case_id": "t3-diff-removed-03",
+      "split": "dev",
+      "category": "diff_removed",
+      "eval_type": "baseline_diff",
+      "baseline_filename": "meeting_a_website_improvements.txt",
+      "followup_filename": "meeting_c_website_followup.txt",
+      "expected_diff_category": "removed"
+    },
+    {
+      "case_id": "t3-diff-oos-04",
+      "split": "held_out",
+      "category": "diff_out_of_scope",
+      "eval_type": "baseline_diff_inline",
+      "baseline_text": "Project-ID: proj-diff-oos\nMeeting-ID: mtg-o1\nTitle: Web Checkout Tweaks\nDate: 2026-12-01\n\n[00:01:00] Client (Ben): Adjust checkout thank-you page layout.",
+      "followup_text": "Project-ID: proj-diff-oos\nMeeting-ID: mtg-o2\nParent-Meeting-ID: mtg-o1\nTitle: Web Checkout Followup\nDate: 2026-12-06\n\n[00:01:00] Client (Ben): We need to add a full native mobile app and Salesforce CRM sync alongside checkout tweaks.",
+      "expected_diff_category": "potentially_out_of_scope"
+    },
+    {
+      "case_id": "t3-diff-conflict-05",
+      "split": "dev",
+      "category": "diff_unresolved_conflicts",
+      "eval_type": "baseline_diff",
+      "baseline_filename": "meeting_a_website_improvements.txt",
+      "followup_filename": "meeting_c_website_followup.txt",
+      "expected_diff_category": "unresolved_conflicts"
+    },
+    {
+      "case_id": "t3-gate-block-01",
+      "split": "held_out",
+      "category": "approval_gate",
+      "eval_type": "approval_enforcement",
+      "sample_filename": "meeting_a_website_improvements.txt",
+      "expect_unapproved_blocked": true
+    },
+    {
+      "case_id": "t3-gate-history-02",
+      "split": "held_out",
+      "category": "version_history",
+      "eval_type": "approval_enforcement",
+      "baseline_filename": "meeting_a_website_improvements.txt",
+      "followup_filename": "meeting_c_website_followup.txt",
+      "expect_unapproved_blocked": true,
+      "expect_immutable_versions": 2
+    },
+    {
+      "case_id": "t3-gate-unapproved-diff-03",
+      "split": "held_out",
+      "category": "baseline_isolation",
+      "eval_type": "reject_unapproved_baseline_diff",
+      "sample_filename": "meeting_a_website_improvements.txt",
+      "followup_filename": "meeting_c_website_followup.txt"
+    }
+  ]
+}
